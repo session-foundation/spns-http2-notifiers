@@ -6,6 +6,7 @@
 #include <oxenc/bt_producer.h>
 
 #include <chrono>
+#include <csignal>
 #include <nlohmann/json.hpp>
 #include <oxen/log.hpp>
 #include <oxen/log/format.hpp>
@@ -194,6 +195,10 @@ void HTTP2Notifier::check_multi_info() {
 }
 
 HTTP2Notifier::HTTP2Notifier() {
+    // Required by CURLOPT_NOSIGNAL (see send()): a write to a connection the peer has closed
+    // must fail with EPIPE rather than kill the process.
+    std::signal(SIGPIPE, SIG_IGN);
+
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
     multi = curl_multi_init();
@@ -314,6 +319,9 @@ void HTTP2Notifier::send(
         curl_easy_setopt(h, CURLOPT_PRIVATE, ctx);
         curl_easy_setopt(h, CURLOPT_TIMEOUT_MS, req_timeout.count());
         curl_easy_setopt(h, CURLOPT_NOPROGRESS, 1);
+        // Without this libcurl swaps the SIGPIPE handler in and out (two sigaction calls) around
+        // every transfer it runs; SIGPIPE is ignored process-wide in the constructor instead.
+        curl_easy_setopt(h, CURLOPT_NOSIGNAL, 1L);
         curl_easy_setopt(h, CURLOPT_ACCEPT_ENCODING, "");
         curl_easy_setopt(h, CURLOPT_HTTP_VERSION, CURL_HTTP_VERSION_2_PRIOR_KNOWLEDGE);
         // Wait for an in-flight connection to confirm multiplexability rather than opening a
