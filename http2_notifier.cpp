@@ -270,6 +270,12 @@ void HTTP2Notifier::set_timeout(std::chrono::milliseconds timeout) {
     jq.call([this, timeout] { req_timeout = timeout; });
 }
 
+void HTTP2Notifier::set_max_streams(long streams) {
+    jq.call([this, streams] {
+        curl_multi_setopt(multi, CURLMOPT_MAX_CONCURRENT_STREAMS, streams);
+    });
+}
+
 void HTTP2Notifier::ignore(std::string token, std::chrono::seconds ignore_for) {
     jq.call([this, token = std::move(token), ignore_for]() mutable {
         ignored[std::move(token)] = std::chrono::system_clock::now() + ignore_for;

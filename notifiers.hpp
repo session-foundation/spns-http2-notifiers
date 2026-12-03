@@ -62,6 +62,7 @@ class NotifierBase {
     std::string hivemind_sock = "ipc://./hivemind.sock";
     oxenmq::address hivemind_s;
     int hivemind_ping = 5;
+    long max_streams = 16;
     std::filesystem::path x25519_seed;
     std::string log_level = "info";
     bool no_unsubscribe = false;
@@ -114,6 +115,8 @@ class NotifierBase {
     //   provider-specific and says what the response means; a success is counted, an invalid token
     //   is dropped and reported to the hivemind, and anything else is retried with exponential
     //   back-off and jitter (at least a minute after a quota response) up to MAX_ATTEMPTS.
+    //
+    // Also applies --max-streams to `hn`.
     //
     // Call after init() and before start().
     void add_endpoints(

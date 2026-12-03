@@ -97,6 +97,16 @@ class HTTP2Notifier {
     // Set the timeout for future requests.  Does not affect in-progress requests.
     void set_timeout(std::chrono::milliseconds timeout);
 
+    // Sets how many requests may share one HTTP/2 connection; once every connection is full,
+    // further requests open another.  Applies to connections opened after the call.
+    //
+    // libcurl runs every transfer on a connection whenever its socket has activity, so the CPU
+    // cost of each event grows with the number of streams in flight on that connection, and the
+    // total cost with request rate times that number.  With high-latency providers (e.g. APNs at
+    // ~150ms RTT) libcurl's default of 100 is reached easily and costs a full core at a few
+    // hundred requests per second.
+    void set_max_streams(long streams);
+
     // Submits a new notification message.  When the response arrives, the given callback is
     // invoked with it.
     //

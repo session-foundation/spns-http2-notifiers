@@ -51,6 +51,15 @@ NotifierBase::NotifierBase(CLI::App& app, std::string notifier_id_) :
             ->capture_default_str();
 
     app.add_option(
+               "--max-streams",
+               max_streams,
+               "Maximum concurrent requests per HTTP/2 connection to the push provider; more "
+               "connections are opened when all are full.  Lower values use less CPU at high "
+               "request rates, at the cost of more connections.")
+            ->capture_default_str()
+            ->check(CLI::Range(1, 1000));
+
+    app.add_option(
                "--notifier-id",
                notifier_id,
                "SPNS notification subsystem ID; notification subscriptions specify this when "
@@ -139,6 +148,7 @@ void NotifierBase::add_endpoints(
         std::function<Outcome(const notification& n, int code, const std::string& body)>
                 classify_) {
     hn = &hn_;
+    hn->set_max_streams(max_streams);
     classify = std::move(classify_);
     ncat = log::Cat(notifier_id);
 
